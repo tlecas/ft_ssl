@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/18 16:05:07 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/24 15:22:14 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,6 +39,16 @@ typedef struct s_flags
     t_bool s;
 } t_flags;
 
+typedef struct s_base64_flags
+{
+    const char* i_str;
+    const char* o_str;
+    t_bool d;
+    t_bool e;
+    t_bool i;
+    t_bool o;
+} t_base64_flags;
+
 typedef struct s_hash
 {
     uint8_t* hash;
@@ -49,6 +59,8 @@ void md5(int, char const**);
 
 void sha256(int, char const**);
 
+void base64(int, char const**);
+
 size_t read_file(char const*, uint8_t**);
 size_t read_data(int, uint8_t**);
 
@@ -57,8 +69,9 @@ void print_hash(char const*, char const*, uint8_t const*, size_t, t_flags, char 
 
 void print_usage(void);
 void print_invalid_command(const char*);
-void print_invalid_flag(char const*);
+void print_invalid_flag(char const);
 void print_invalid_s_flag_usage(void);
+void print_invalid_filename_flag_usage(const char);
 
 char* data_as_string(uint8_t*, size_t);
 void* ft_memcpy(void*, const void*, size_t);

@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/18 15:57:10 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/18 15:57:35 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/24 15:28:02 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,7 +66,7 @@ int parse_hash_flags(int argc, char const* argv[], t_flags* flags) {
                 flags->str = argv[++tmp];
                 break;
             default:
-                print_invalid_flag(argv[arg_inc]);
+                print_invalid_flag(argv[arg_inc][i]);
                 return 0;
             }
         }
