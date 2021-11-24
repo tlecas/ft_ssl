@@ -1,0 +1,74 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   ft_ssl.h                                           :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
+/*   Updated: 2021/11/18 16:05:07 by tlecas           ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#ifndef FT_SSL_H
+#define FT_SSL_H
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <stdint.h>
+#include <limits.h>
+
+#define READ_BUF_SIZE 4096
+
+typedef enum e_bool
+{
+    false,
+    true
+} t_bool;
+
+typedef struct s_flags
+{
+    const char* str;
+    t_bool p;
+    t_bool q;
+    t_bool r;
+    t_bool s;
+} t_flags;
+
+typedef struct s_hash
+{
+    uint8_t* hash;
+    size_t hash_len;
+} t_hash;
+
+void md5(int, char const**);
+
+void sha256(int, char const**);
+
+size_t read_file(char const*, uint8_t**);
+size_t read_data(int, uint8_t**);
+
+int parse_hash_flags(int, char const**, t_flags*);
+void print_hash(char const*, char const*, uint8_t const*, size_t, t_flags, char const*);
+
+void print_usage(void);
+void print_invalid_command(const char*);
+void print_invalid_flag(char const*);
+void print_invalid_s_flag_usage(void);
+
+char* data_as_string(uint8_t*, size_t);
+void* ft_memcpy(void*, const void*, size_t);
+void* ft_memset(void*, int, size_t);
+size_t ft_strlen(char const*);
+int ft_strcmp(char const*, char const*);
+
+uint32_t uint32_right_rotate(uint32_t, uint32_t);
+uint32_t uint32_left_rotate(uint32_t, uint32_t);
+uint32_t uint32_byte_swap(uint32_t);
+uint64_t uint64_byte_swap(uint64_t);
+
+#endif
