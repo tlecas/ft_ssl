@@ -6,25 +6,86 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/24 16:06:43 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/25 15:14:33 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
 
-static char* base64_decode(uint8_t const* data, size_t data_size) {
-    data = 0;
-    data_size = 0;
-    return 0;
+static void filter_data(uint8_t const** data, size_t* data_size) {
+    uint8_t* filtered_data;
+    size_t j;
+
+    j = 0;
+    filtered_data = malloc(*data_size);
+    if (!filtered_data) {
+        free((uint8_t*)*data);
+        perror("ft_ssl");
+        exit(EXIT_FAILURE);
+    }
+    for (size_t i = 0; i < *data_size; i++) {
+        if (((*data)[i] >= 'A' && (*data)[i] <= 'Z') ||
+            ((*data)[i] >= 'a' && (*data)[i] <= 'z') ||
+            ((*data)[i] >= '0' && (*data)[i] <= '9') ||
+            (*data)[i] == '+' || (*data)[i] == '/') {
+            filtered_data[j] = (*data)[i];
+            ++j;
+        }
+    }
+    free((uint8_t*)*data);
+    *data = filtered_data;
+    *data_size = j;
+}
+
+static char* base64_decode(uint8_t const** data, size_t data_size) {
+    static const char decoding[] = { 62,-1,-1,-1,63,52,53,54,55,56,57,58,59,60,
+        61,-1,-1,-1,-2,-1,-1,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,
+        19,20,21,22,23,24,25,-1,-1,-1,-1,-1,-1,26,27,28,29,30,31,32,33,34,35,36,
+        37,38,39,40,41,42,43,44,45,46,47,48,49,50,51 };
+    size_t j;
+    char* str;
+
+    filter_data(data, &data_size);
+    str = malloc(3 * ((data_size - 1) / 4 + 1) + 1);
+    if (!str) {
+        free((uint8_t*)*data);
+        perror("ft_ssl");
+        exit(EXIT_FAILURE);
+    }
+    j = 0;
+    for (size_t i = 0; i < data_size; i += 4, j += 3) {
+        if (i + 1 >= data_size) {
+            free((uint8_t*)*data);
+            print_invalid_input();
+            exit(0);
+        }
+        str[j] = decoding[(*data)[i] - '+'] << 2 |
+            decoding[(*data)[i + 1] - '+'] >> 4;
+        if (i + 2 >= data_size) {
+            str[j + 1] = 0;
+            break;
+        }
+        str[j + 1] = decoding[(*data)[i + 1] - '+'] << 4 |
+            decoding[(*data)[i + 2] - '+'] >> 2;
+        if (i + 3 >= data_size) {
+            str[j + 2] = 0;
+            break;
+        }
+        str[j + 2] = decoding[(*data)[i + 2] - '+'] << 6 |
+            decoding[(*data)[i + 3] - '+'];
+        str[j + 3] = 0;
+    }
+    return str;
 }
 
 static char* base64_encode(uint8_t const* data, size_t data_size) {
-    char table[] =
+    const char table[] =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     size_t j;
     char* str;
 
-    str = malloc((4 * ((data_size - 1) / 3 + 1)) + 1);
+    str = malloc(4 * ((data_size - 1) / 3 + 1)
+        + (4 * ((data_size - 1) / 3 + 1) - 1) / 64 + 1);
     if (!str) {
         free((uint8_t*)data);
         perror("ft_ssl");
@@ -32,6 +93,9 @@ static char* base64_encode(uint8_t const* data, size_t data_size) {
     }
     j = 0;
     for (size_t i = 0; i < data_size; i += 3, j += 4) {
+        if (!(i % 48) && j) {
+            str[j++] = '\n';
+        }
         str[j] = table[data[i] >> 2];
         if (i + 1 >= data_size) {
             str[j + 1] = table[data[i] << 4 & 0x3f];
@@ -112,13 +176,16 @@ void base64(int argc, char const* argv[]) {
         file_size = read_file(flags.i_str, &file_data);
         if (file_data) {
             if (flags.d) {
-                str = base64_decode(file_data, file_size);
+                str = base64_decode((uint8_t const**)&file_data, file_size);
             }
             else {
                 str = base64_encode(file_data, file_size);
             }
             free(file_data);
-            printf("%s\n", str);
+            printf("%s", str);
+            if (flags.e) {
+                printf("\n");
+            }
             free(str);
         }
     }

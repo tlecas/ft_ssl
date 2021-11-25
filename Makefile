@@ -6,7 +6,7 @@
 #    By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2017/01/12 21:13:30 by tlecas            #+#    #+#              #
-#    Updated: 2021/11/24 10:53:56 by tlecas           ###   ########.fr        #
+#    Updated: 2021/11/25 17:09:02 by tlecas           ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -17,6 +17,7 @@ SRC_NAME := main.c \
 			sha256.c \
 			base64.c \
 			read.c \
+			write.c \
 			hash.c \
 			print_errors.c \
 			array_tools.c \

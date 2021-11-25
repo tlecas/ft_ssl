@@ -6,11 +6,15 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/18 15:53:02 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/24 15:28:14 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/25 13:14:02 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
+
+void print_invalid_input(void) {
+    fprintf(stderr, "ft_ssl: Error: invalid input\n");
+}
 
 void print_invalid_filename_flag_usage(const char c) {
     fprintf(stderr, "ft_ssl: Error: Filename expected after '%c' flag.\n", c);

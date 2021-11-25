@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/24 15:22:14 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/25 17:08:18 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@
 #include <limits.h>
 
 #define READ_BUF_SIZE 4096
+#define WRITE_BUF_SIZE 65536
 
 typedef enum e_bool
 {
@@ -64,6 +65,9 @@ void base64(int, char const**);
 size_t read_file(char const*, uint8_t**);
 size_t read_data(int, uint8_t**);
 
+void write_file(char const*, uint8_t const*, size_t);
+void write_data(int, uint8_t const*, size_t);
+
 int parse_hash_flags(int, char const**, t_flags*);
 void print_hash(char const*, char const*, uint8_t const*, size_t, t_flags, char const*);
 
@@ -72,6 +76,7 @@ void print_invalid_command(const char*);
 void print_invalid_flag(char const);
 void print_invalid_s_flag_usage(void);
 void print_invalid_filename_flag_usage(const char);
+void print_invalid_input(void);
 
 char* data_as_string(uint8_t*, size_t);
 void* ft_memcpy(void*, const void*, size_t);
