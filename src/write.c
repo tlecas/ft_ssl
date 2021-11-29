@@ -6,19 +6,19 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/25 17:08:34 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/25 17:08:37 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/29 15:56:51 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
 
 void write_data(int fd, uint8_t const* data, size_t data_size) {
-    void* tmp;
+    uint8_t const* tmp;
 
     tmp = data;
     while (data_size >= WRITE_BUF_SIZE) {
         if (write(fd, tmp, WRITE_BUF_SIZE) == -1) {
-            free(data);
+            free((void*)data);
             perror("ft_ssl");
             exit(EXIT_FAILURE);
         }
@@ -26,7 +26,7 @@ void write_data(int fd, uint8_t const* data, size_t data_size) {
         data_size -= WRITE_BUF_SIZE;
     }
     if (write(fd, tmp, data_size) == -1) {
-        free(data);
+        free((void*)data);
         perror("ft_ssl");
         exit(EXIT_FAILURE);
     }
@@ -35,11 +35,10 @@ void write_data(int fd, uint8_t const* data, size_t data_size) {
 void write_file(char const* file_name, uint8_t const* data, size_t data_size) {
     int fd;
 
-    fd = open(file_name, O_RDONLY);
+    fd = open(file_name, O_WRONLY | O_CREAT, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     if (fd == -1) {
         fprintf(stderr, "ft_ssl: %s: ", file_name);
         perror(NULL);
-        return 0;
     }
     else {
         write_data(fd, data, data_size);

@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/25 15:14:33 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/29 15:49:39 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -85,7 +85,7 @@ static char* base64_encode(uint8_t const* data, size_t data_size) {
     char* str;
 
     str = malloc(4 * ((data_size - 1) / 3 + 1)
-        + (4 * ((data_size - 1) / 3 + 1) - 1) / 64 + 1);
+        + (4 * ((data_size - 1) / 3 + 1) - 1) / 64 + 2);
     if (!str) {
         free((uint8_t*)data);
         perror("ft_ssl");
@@ -101,19 +101,22 @@ static char* base64_encode(uint8_t const* data, size_t data_size) {
             str[j + 1] = table[data[i] << 4 & 0x3f];
             str[j + 2] = '=';
             str[j + 3] = '=';
-            str[j + 4] = 0;
+            str[j + 4] = '\n';
+            str[j + 5] = 0;
             break;
         }
         str[j + 1] = table[(data[i] << 4 & 0x3f) | data[i + 1] >> 4];
         if (i + 2 >= data_size) {
             str[j + 2] = table[data[i + 1] << 2 & 0x3f];
             str[j + 3] = '=';
-            str[j + 4] = 0;
+            str[j + 4] = '\n';
+            str[j + 5] = 0;
             break;
         }
         str[j + 2] = table[(data[i + 1] << 2 & 0x3f) | data[i + 2] >> 6];
         str[j + 3] = table[data[i + 2] & 0x3f];
-        str[j + 4] = 0;
+        str[j + 4] = '\n';
+        str[j + 5] = 0;
     }
     return str;
 }
@@ -174,19 +177,25 @@ void base64(int argc, char const* argv[]) {
     if (flags.i) {
         file_data = 0;
         file_size = read_file(flags.i_str, &file_data);
-        if (file_data) {
-            if (flags.d) {
-                str = base64_decode((uint8_t const**)&file_data, file_size);
-            }
-            else {
-                str = base64_encode(file_data, file_size);
-            }
-            free(file_data);
-            printf("%s", str);
-            if (flags.e) {
-                printf("\n");
-            }
-            free(str);
+    }
+    else {
+        file_data = 0;
+        file_size = read_data(0, &file_data);
+    }
+    if (file_data) {
+        if (flags.d) {
+            str = base64_decode((uint8_t const**)&file_data, file_size);
         }
+        else {
+            str = base64_encode(file_data, file_size);
+        }
+        free(file_data);
+        if (flags.o) {
+            write_file(flags.o_str, (uint8_t*)str, ft_strlen(str));
+        }
+        else {
+            printf("%s", str);
+        }
+        free(str);
     }
 }
