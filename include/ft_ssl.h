@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/25 17:08:18 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/30 15:39:57 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,6 +50,25 @@ typedef struct s_base64_flags
     t_bool o;
 } t_base64_flags;
 
+typedef struct s_des_flags
+{
+    const char* i_str;
+    const char* o_str;
+    const char* k_str;
+    const char* p_str;
+    const char* s_str;
+    const char* v_str;
+    t_bool a;
+    t_bool d;
+    t_bool e;
+    t_bool i;
+    t_bool k;
+    t_bool o;
+    t_bool p;
+    t_bool s;
+    t_bool v;
+} t_des_flags;
+
 typedef struct s_hash
 {
     uint8_t* hash;
@@ -62,6 +81,8 @@ void sha256(int, char const**);
 
 void base64(int, char const**);
 
+void des(int, char const**);
+
 size_t read_file(char const*, uint8_t**);
 size_t read_data(int, uint8_t**);
 
@@ -69,7 +90,8 @@ void write_file(char const*, uint8_t const*, size_t);
 void write_data(int, uint8_t const*, size_t);
 
 int parse_hash_flags(int, char const**, t_flags*);
-void print_hash(char const*, char const*, uint8_t const*, size_t, t_flags, char const*);
+void print_hash(char const*, char const*, uint8_t const*, size_t, t_flags,
+    char const*);
 
 void print_usage(void);
 void print_invalid_command(const char*);

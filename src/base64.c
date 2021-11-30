@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/29 15:49:39 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/30 15:50:36 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,6 @@ static void filter_data(uint8_t const** data, size_t* data_size) {
     j = 0;
     filtered_data = malloc(*data_size);
     if (!filtered_data) {
-        free((uint8_t*)*data);
         perror("ft_ssl");
         exit(EXIT_FAILURE);
     }
@@ -48,14 +47,12 @@ static char* base64_decode(uint8_t const** data, size_t data_size) {
     filter_data(data, &data_size);
     str = malloc(3 * ((data_size - 1) / 4 + 1) + 1);
     if (!str) {
-        free((uint8_t*)*data);
         perror("ft_ssl");
         exit(EXIT_FAILURE);
     }
     j = 0;
     for (size_t i = 0; i < data_size; i += 4, j += 3) {
         if (i + 1 >= data_size) {
-            free((uint8_t*)*data);
             print_invalid_input();
             exit(0);
         }
@@ -87,7 +84,6 @@ static char* base64_encode(uint8_t const* data, size_t data_size) {
     str = malloc(4 * ((data_size - 1) / 3 + 1)
         + (4 * ((data_size - 1) / 3 + 1) - 1) / 64 + 2);
     if (!str) {
-        free((uint8_t*)data);
         perror("ft_ssl");
         exit(EXIT_FAILURE);
     }
@@ -164,14 +160,13 @@ static int parse_base64_flags(int argc, char const* argv[],
 }
 
 void base64(int argc, char const* argv[]) {
-    int file_arg;
     t_base64_flags flags;
     uint8_t* file_data;
     size_t file_size;
     char* str;
 
     ft_memset(&flags, 0, sizeof(flags));
-    if (!(file_arg = parse_base64_flags(argc, argv, &flags))) {
+    if (!parse_base64_flags(argc, argv, &flags)) {
         return;
     }
     if (flags.i) {

@@ -6,14 +6,14 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:51:31 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/24 10:53:01 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/11/30 15:32:05 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
 
 static int parse_command(char const* command) {
-    static const char* lookuptable[] = { "md5", "sha256", "base64" };
+    static const char* lookuptable[] = { "md5", "sha256", "base64", "des" };
 
     for (size_t i = 0; i < sizeof(lookuptable) / sizeof(char*); i++) {
         if (ft_strcmp(lookuptable[i], command) == 0) {
@@ -25,7 +25,7 @@ static int parse_command(char const* command) {
 
 int main(int argc, char const* argv[]) {
     int command;
-    static void (* const pf[])(int, char const**) = { md5, sha256, base64 };
+    static void (* const pf[])(int, char const**) = { md5, sha256, base64, des };
 
     if (argc <= 1) {
         print_usage();
