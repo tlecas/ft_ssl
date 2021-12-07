@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/30 15:39:57 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/07 17:09:27 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,9 @@
 
 #define READ_BUF_SIZE 4096
 #define WRITE_BUF_SIZE 65536
+#define DES_BLOCK_SIZE 8
+#define DES_ROUNDS 16
+#define SUBKEY_SIZE 6
 
 typedef enum e_bool
 {

@@ -6,11 +6,22 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/03 16:58:10 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/07 17:09:22 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
+
+static void key_block_rotate(uint8_t* block, uint8_t amount) {
+    uint8_t tmp_block[4];
+
+    ft_memset(tmp_block, 0, sizeof(tmp_block));
+    for (size_t i = 0; i < sizeof(tmp_block); i++) {
+        tmp_block[i] = block[i] << amount | block[(i + 1) % 4] >> (8 - amount);
+    }
+    tmp_block[3] = block[3] << amount | (block[0] >> (4 - amount)) & 0xf0;
+    ft_memcpy(block, tmp_block, sizeof(tmp_block));
+}
 
 static void s_boxes(uint8_t* block) {
     uint8_t table[8][4][16] = {
@@ -50,21 +61,21 @@ static void s_boxes(uint8_t* block) {
     uint8_t tmp_block[4];
 
     tmp_block[0] = table[0][(block[0] & 1 << 7) >> 6 | (block[0] & 1 << 2) >> 2]
-        [block[0] & 0xf << 3] << 4 |
+        [(block[0] & 0b1111 << 3) >> 3] << 4 |
         table[1][(block[0] & 1 << 1) | (block[1] & 1 << 4) >> 4]
-        [(block[0] & 1 << 3) | (block[1] & 0x7 << 5) >> 5];
+        [(block[0] & 1 << 3) | (block[1] & 0b111 << 5) >> 5];
     tmp_block[1] = table[2][(block[1] & 1 << 3) >> 2 | (block[2] & 1 << 6) >> 6]
-        [(block[1] & 0x7) << 1 | (block[2] & 1 << 7) >> 7] << 4 |
+        [(block[1] & 0b111) << 1 | (block[2] & 1 << 7) >> 7] << 4 |
         table[3][(block[2] & 1 << 5) >> 4 | (block[2] & 1)]
-        [(block[2] & 0xf << 1) >> 1];
+        [(block[2] & 0b1111 << 1) >> 1];
     tmp_block[2] = table[4][(block[3] & 1 << 7) >> 6 | (block[3] & 1 << 2) >> 2]
-        [block[3] & 0xf << 3] << 4 |
+        [(block[3] & 0b1111 << 3) >> 3] << 4 |
         table[5][(block[3] & 1 << 1) | (block[4] & 1 << 4) >> 4]
-        [(block[3] & 1 << 3) | (block[4] & 0x7 << 5) >> 5];
+        [(block[3] & 1 << 3) | (block[4] & 0b111 << 5) >> 5];
     tmp_block[3] = table[6][(block[4] & 1 << 3) >> 2 | (block[5] & 1 << 6) >> 6]
-        [(block[4] & 0x7) << 1 | (block[5] & 1 << 7) >> 7] << 4 |
+        [(block[4] & 0b111) << 1 | (block[5] & 1 << 7) >> 7] << 4 |
         table[7][(block[2] & 1 << 5) >> 4 | (block[5] & 1)]
-        [(block[5] & 0xf << 1) >> 1];
+        [(block[5] & 0b1111 << 1) >> 1];
     ft_memcpy(block, tmp_block, sizeof(tmp_block));
 }
 
@@ -73,8 +84,11 @@ static void permute(uint8_t* block, uint8_t* table, size_t table_size) {
 
     ft_memset(tmp_block, 0, sizeof(tmp_block));
     for (size_t i = 0; i < table_size * CHAR_BIT; i++) {
-        tmp_block[i / CHAR_BIT] += (block[table[i] / CHAR_BIT] &
-            (1 << (i % CHAR_BIT - 1))) >> (i % CHAR_BIT - 1);
+        if (table[i]) {
+            tmp_block[i / CHAR_BIT] += (block[(table[i] - 1) / CHAR_BIT] &
+                (1 << ((table[i] - 1) % CHAR_BIT))) >>
+                ((table[i] - 1) % CHAR_BIT) << (i % CHAR_BIT);
+        }
     }
     ft_memcpy(block, tmp_block, sizeof(tmp_block));
 }
@@ -83,22 +97,23 @@ static void permutated_choice_two(uint8_t* block) {
     uint8_t table[48] = { 14, 17, 11, 24, 1, 5, 3, 28,
         15, 6, 21, 10, 23, 19, 12, 4,
         26, 8, 16, 7, 27, 20, 13, 2,
-        41, 52, 31, 37, 47, 55, 30, 40,
-        51, 45, 33, 48, 44, 49, 39, 56,
-        34, 53, 46, 42, 50, 36, 29, 32 };
+        45, 56, 35, 41, 51, 59, 34, 44,
+        55, 49, 37, 52, 48, 53, 43, 60,
+        38, 57, 50, 46, 54, 40, 33, 36 };
 
     permute(block, table, sizeof(table));
 }
 
 
 static void permutated_choice_one(uint8_t* block) {
-    uint8_t table[56] = { 57, 49, 41, 33, 25, 17, 9, 1,
+    uint8_t table[64] = { 57, 49, 41, 33, 25, 17, 9, 1,
         58, 50, 42, 34, 26, 18, 10, 2,
         59, 51, 43, 35, 27, 19, 11, 3,
-        60, 52, 44, 36, 63, 55, 47, 39,
-        31, 23, 15, 7, 62, 54, 46, 38,
-        30, 22, 14, 6, 61, 53, 45, 37,
-        29, 21, 13, 5, 28, 20, 12, 4 };
+        60, 52, 44, 36, 0, 0, 0, 0,
+        63, 55, 47, 39, 31, 23, 15, 7,
+        62, 54, 46, 38, 30, 22, 14, 6,
+        61, 53, 45, 37, 29, 21, 13, 5,
+        28, 20, 12, 4, 0, 0, 0, 0 };
 
     permute(block, table, sizeof(table));
 }
@@ -151,51 +166,59 @@ static void initial_permutation(uint8_t* block) {
     permute(block, table, sizeof(table));
 }
 
-/*static void final_permutation(uint8_t* block) {
-    uint8_t tmp_block[8];
-
-    ft_memset(tmp_block, 0, sizeof(tmp_block));
-    for (size_t i = 0; i < sizeof(tmp_block); i++) {
-        for (size_t j = 0; j < 8; j++) {
-            if (j % 2) {
-                tmp_block[i] += (block[sizeof(tmp_block) / 2 + j / 2] &
-                    (1 << ((8 - i) - 1))) >> ((8 - i) - 1) << (7 - j);
-            }
-            else {
-                tmp_block[i] += (block[j / 2] &
-                    (1 << ((8 - i) - 1))) >> ((8 - i) - 1) << (7 - j);
-            }
+static uint8_t* pkcs5_padding(size_t data_size, uint8_t* encoded_data) {
+    if (data_size % DES_BLOCK_SIZE) {
+        for (size_t i = data_size; i % DES_BLOCK_SIZE; i++) {
+            encoded_data[i] = DES_BLOCK_SIZE - data_size % DES_BLOCK_SIZE;
         }
     }
-    ft_memcpy(block, tmp_block, sizeof(tmp_block));
-}*/
-
-/*static void initial_permutation(uint8_t* block) {
-    uint8_t tmp_block[8];
-
-    ft_memset(tmp_block, 0, sizeof(tmp_block));
-    for (size_t i = 0; i < sizeof(tmp_block); i++) {
-        for (size_t j = 0; j < 8; j++) {
-            if (i * 2 < sizeof(uint64_t)) {
-                tmp_block[i] += (block[sizeof(tmp_block) - 1 - j] &
-                    (1 << (((i + 1) * 2) - 1))) >> (((i + 1) * 2) - 1) << (7 - j);
-            }
-            else {
-                tmp_block[i] += (block[sizeof(tmp_block) - 1 - j] &
-                    (1 << (((i + 1) * 2) - 2))) >> (((i + 1) * 2) - 2) << (7 - j);
-            }
+    else {
+        for (size_t i = 0; i < DES_BLOCK_SIZE; i++) {
+            encoded_data[data_size + i] = DES_BLOCK_SIZE;
         }
     }
-    ft_memcpy(block, tmp_block, sizeof(tmp_block));
-}*/
+}
 
-/*static char* des_decode(uint8_t const** data, size_t data_size) {
+static void generate_subkeys(uint8_t const* key, uint8_t** subkeys) {
+    uint8_t tmp_key[8];
+    uint8_t tmp_subkey[8];
+    uint8_t rotation_amount[16] = { 1, 1, 2, 2, 2, 2, 2, 2,
+        1, 2, 2, 2, 2, 2, 2, 1 };
 
-}*/
+    ft_memcpy(tmp_key, key, sizeof(tmp_key));
+    permutated_choice_one(tmp_key);
+    for (size_t i = 0; i < DES_ROUNDS; i++) {
+        key_block_rotate(tmp_key, rotation_amount[i]);
+        key_block_rotate(tmp_key + 4, rotation_amount[1]);
+        ft_memcpy(tmp_subkey, tmp_key, sizeof(tmp_key));
+        permutated_choice_two(tmp_subkey);
+        ft_memcpy(subkeys[i], tmp_subkey, SUBKEY_SIZE);
+    }
 
-/*static char* des_encode(uint8_t const* data, size_t data_size) {
+}
 
-}*/
+static uint8_t* des_decode(uint8_t const* data, size_t data_size,
+    uint8_t* decoded_data, uint8_t const* key) {
+    uint8_t subkeys[16][6];
+
+    generate_subkeys(key, subkeys);
+    ft_memcpy(decoded_data, data, data_size);
+    for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
+
+    }
+}
+
+static uint8_t* des_encode(uint8_t const* data, size_t data_size,
+    uint8_t* encoded_data, uint8_t const* key) {
+    uint8_t subkeys[16][6];
+
+    generate_subkeys(key, subkeys);
+    ft_memcpy(encoded_data, data, data_size);
+    pkcs5_padding(data_size, encoded_data);
+    for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
+
+    }
+}
 
 static int parse_des_flags(int argc, char const* argv[],
     t_des_flags* flags) {
