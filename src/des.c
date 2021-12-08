@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/07 17:09:22 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/08 15:52:06 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -166,6 +166,15 @@ static void initial_permutation(uint8_t* block) {
     permute(block, table, sizeof(table));
 }
 
+static void feistel(uint8_t* half_block, uint8_t* subkey) {
+    expansion(half_block);
+    for (i = 0; i < SUBKEY_SIZE; i++) {
+        half_block[i] ^= subkey[i];
+    }
+    s_boxes(half_block);
+    permutation(half_block);
+}
+
 static uint8_t* pkcs5_padding(size_t data_size, uint8_t* encoded_data) {
     if (data_size % DES_BLOCK_SIZE) {
         for (size_t i = data_size; i % DES_BLOCK_SIZE; i++) {
@@ -199,24 +208,59 @@ static void generate_subkeys(uint8_t const* key, uint8_t** subkeys) {
 
 static uint8_t* des_decode(uint8_t const* data, size_t data_size,
     uint8_t* decoded_data, uint8_t const* key) {
-    uint8_t subkeys[16][6];
+    uint8_t subkeys[DES_ROUNDS][6];
+    uint8_t tmp_data[6];
 
     generate_subkeys(key, subkeys);
     ft_memcpy(decoded_data, data, data_size);
     for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
-
+        initial_permutation(decoded_data + i * DES_BLOCK_SIZE);
+        for (size_t r = ; r < DES_ROUNDS; r++) {
+            ft_memcpy(tmp_data,
+                decoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
+                DES_BLOCK_SIZE / 2);
+            feistel(tmp_data, subkeys[DES_ROUNDS - r - 1]);
+            for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
+                decoded_data[DES_BLOCK_SIZE * i + j] ^= tmp_data[j];
+            }
+            ft_memcpy(tmp_data, decoded_data + i * DES_BLOCK_SIZE,
+                DES_BLOCK_SIZE / 2);
+            ft_memcpy(decoded_data + i * DES_BLOCK_SIZE,
+                decoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
+                DES_BLOCK_SIZE / 2);
+            ft_memcpy(decoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
+                tmp_data, DES_BLOCK_SIZE / 2);
+        }
     }
+    remove_pkcs5_padding(decoded_data);
 }
 
 static uint8_t* des_encode(uint8_t const* data, size_t data_size,
     uint8_t* encoded_data, uint8_t const* key) {
-    uint8_t subkeys[16][6];
+    uint8_t subkeys[DES_ROUNDS][6];
+    uint8_t tmp_data[6];
 
     generate_subkeys(key, subkeys);
     ft_memcpy(encoded_data, data, data_size);
     pkcs5_padding(data_size, encoded_data);
     for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
-
+        initial_permutation(encoded_data + i * DES_BLOCK_SIZE);
+        for (size_t r = 0; r < DES_ROUNDS; r++) {
+            ft_memcpy(tmp_data,
+                encoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
+                DES_BLOCK_SIZE / 2);
+            feistel(tmp_data, subkeys[r]);
+            for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
+                encoded_data[DES_BLOCK_SIZE * i + j] ^= tmp_data[j];
+            }
+            ft_memcpy(tmp_data, encoded_data + i * DES_BLOCK_SIZE,
+                DES_BLOCK_SIZE / 2);
+            ft_memcpy(encoded_data + i * DES_BLOCK_SIZE,
+                encoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
+                DES_BLOCK_SIZE / 2);
+            ft_memcpy(encoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
+                tmp_data, DES_BLOCK_SIZE / 2);
+        }
     }
 }
 
