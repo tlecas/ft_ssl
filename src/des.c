@@ -6,11 +6,19 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/09 15:27:23 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/09 17:08:44 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
+
+void swap(uint8_t* a, uint8_t* b) {
+    if (a != b) {
+        *a ^= *b;
+        *b ^= *a;
+        *a ^= *b;
+    }
+}
 
 static void key_block_rotate(uint8_t* block, uint8_t amount) {
     uint8_t tmp_block[4];
@@ -223,42 +231,22 @@ static void generate_subkeys(uint8_t const* key, uint8_t** subkeys) {
 
 }
 
-static uint8_t* des_decode(uint8_t const* data, uint8_t* decoded_data,
+static uint8_t* des_cipher(uint8_t const* data, uint8_t* processed_data,
     uint8_t const** subkeys) {
     uint8_t tmp_data[6];
 
-    initial_permutation(decoded_data);
+    initial_permutation(processed_data);
     for (size_t r = 0; r < DES_ROUNDS; r++) {
         ft_memcpy(tmp_data,
-            decoded_data + DES_BLOCK_SIZE / 2, DES_BLOCK_SIZE / 2);
-        feistel(tmp_data, subkeys[DES_ROUNDS - r - 1]);
-        for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
-            decoded_data[j] ^= tmp_data[j];
-        }
-        ft_memcpy(tmp_data, decoded_data, DES_BLOCK_SIZE / 2);
-        ft_memcpy(decoded_data, decoded_data + DES_BLOCK_SIZE / 2,
-            DES_BLOCK_SIZE / 2);
-        ft_memcpy(decoded_data + DES_BLOCK_SIZE / 2,
-            tmp_data, DES_BLOCK_SIZE / 2);
-    }
-}
-
-static uint8_t* des_encode(uint8_t const* data, uint8_t* encoded_data,
-    uint8_t const** subkeys) {
-    uint8_t tmp_data[6];
-
-    initial_permutation(encoded_data);
-    for (size_t r = 0; r < DES_ROUNDS; r++) {
-        ft_memcpy(tmp_data,
-            encoded_data + DES_BLOCK_SIZE / 2, DES_BLOCK_SIZE / 2);
+            processed_data + DES_BLOCK_SIZE / 2, DES_BLOCK_SIZE / 2);
         feistel(tmp_data, subkeys[r]);
         for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
-            encoded_data[j] ^= tmp_data[j];
+            processed_data[j] ^= tmp_data[j];
         }
-        ft_memcpy(tmp_data, encoded_data, DES_BLOCK_SIZE / 2);
-        ft_memcpy(encoded_data, encoded_data + DES_BLOCK_SIZE / 2,
+        ft_memcpy(tmp_data, processed_data, DES_BLOCK_SIZE / 2);
+        ft_memcpy(processed_data, processed_data + DES_BLOCK_SIZE / 2,
             DES_BLOCK_SIZE / 2);
-        ft_memcpy(encoded_data + DES_BLOCK_SIZE / 2,
+        ft_memcpy(processed_data + DES_BLOCK_SIZE / 2,
             tmp_data, DES_BLOCK_SIZE / 2);
     }
 }
@@ -272,18 +260,17 @@ static uint8_t* des_ecb_mode(uint8_t const* data, size_t data_size,
     if (!flags.d) {
         pkcs5_padding(data_size, processed_data);
     }
+    else {
+        for (size_t i = 0; i < DES_ROUNDS / 2; i++) {
+            swap(subkeys[i], subkeys[DES_ROUNDS - i - 1]);
+        }
+    }
     for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
-        if (flags.d) {
-            des_decode(data + i * DES_BLOCK_SIZE, processed_data, subkeys);
-        }
-        else {
-            des_encode(data + i * DES_BLOCK_SIZE, processed_data, subkeys);
-        }
+        des_cipher(data + i * DES_BLOCK_SIZE, processed_data, subkeys);
     }
     if (flags.d) {
         remove_pkcs5_padding(processed_data);
     }
-
 }
 
 static int parse_des_flags(int argc, char const* argv[],
