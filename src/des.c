@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/08 15:52:06 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/09 15:27:23 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -168,22 +168,39 @@ static void initial_permutation(uint8_t* block) {
 
 static void feistel(uint8_t* half_block, uint8_t* subkey) {
     expansion(half_block);
-    for (i = 0; i < SUBKEY_SIZE; i++) {
+    for (size_t i = 0; i < SUBKEY_SIZE; i++) {
         half_block[i] ^= subkey[i];
     }
     s_boxes(half_block);
     permutation(half_block);
 }
 
-static uint8_t* pkcs5_padding(size_t data_size, uint8_t* encoded_data) {
+static void check_pkcs5_padding(uint8_t* data) {
+    uint8_t padding_length;
+
+    padding_length = data[DES_BLOCK_SIZE];
+    if (padding_length > DES_BLOCK_SIZE) {
+        fprintf(stderr, "Padding of decoded data is incorrect.\n");
+        exit(0);
+    }
+    for (size_t i = 0; i < padding_length; i++) {
+        if (data[DES_BLOCK_SIZE - i] != padding_length) {
+            fprintf(stderr, "Padding of decoded data is incorrect.\n");
+            exit(0);
+        }
+        data[DES_BLOCK_SIZE - i] = 0;
+    }
+}
+
+static void pkcs5_padding(size_t data_size, uint8_t* data) {
     if (data_size % DES_BLOCK_SIZE) {
         for (size_t i = data_size; i % DES_BLOCK_SIZE; i++) {
-            encoded_data[i] = DES_BLOCK_SIZE - data_size % DES_BLOCK_SIZE;
+            data[i] = DES_BLOCK_SIZE - data_size % DES_BLOCK_SIZE;
         }
     }
     else {
         for (size_t i = 0; i < DES_BLOCK_SIZE; i++) {
-            encoded_data[data_size + i] = DES_BLOCK_SIZE;
+            data[data_size + i] = DES_BLOCK_SIZE;
         }
     }
 }
@@ -206,62 +223,67 @@ static void generate_subkeys(uint8_t const* key, uint8_t** subkeys) {
 
 }
 
-static uint8_t* des_decode(uint8_t const* data, size_t data_size,
-    uint8_t* decoded_data, uint8_t const* key) {
-    uint8_t subkeys[DES_ROUNDS][6];
+static uint8_t* des_decode(uint8_t const* data, uint8_t* decoded_data,
+    uint8_t const** subkeys) {
     uint8_t tmp_data[6];
 
-    generate_subkeys(key, subkeys);
-    ft_memcpy(decoded_data, data, data_size);
-    for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
-        initial_permutation(decoded_data + i * DES_BLOCK_SIZE);
-        for (size_t r = ; r < DES_ROUNDS; r++) {
-            ft_memcpy(tmp_data,
-                decoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
-                DES_BLOCK_SIZE / 2);
-            feistel(tmp_data, subkeys[DES_ROUNDS - r - 1]);
-            for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
-                decoded_data[DES_BLOCK_SIZE * i + j] ^= tmp_data[j];
-            }
-            ft_memcpy(tmp_data, decoded_data + i * DES_BLOCK_SIZE,
-                DES_BLOCK_SIZE / 2);
-            ft_memcpy(decoded_data + i * DES_BLOCK_SIZE,
-                decoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
-                DES_BLOCK_SIZE / 2);
-            ft_memcpy(decoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
-                tmp_data, DES_BLOCK_SIZE / 2);
+    initial_permutation(decoded_data);
+    for (size_t r = 0; r < DES_ROUNDS; r++) {
+        ft_memcpy(tmp_data,
+            decoded_data + DES_BLOCK_SIZE / 2, DES_BLOCK_SIZE / 2);
+        feistel(tmp_data, subkeys[DES_ROUNDS - r - 1]);
+        for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
+            decoded_data[j] ^= tmp_data[j];
         }
+        ft_memcpy(tmp_data, decoded_data, DES_BLOCK_SIZE / 2);
+        ft_memcpy(decoded_data, decoded_data + DES_BLOCK_SIZE / 2,
+            DES_BLOCK_SIZE / 2);
+        ft_memcpy(decoded_data + DES_BLOCK_SIZE / 2,
+            tmp_data, DES_BLOCK_SIZE / 2);
     }
-    remove_pkcs5_padding(decoded_data);
 }
 
-static uint8_t* des_encode(uint8_t const* data, size_t data_size,
-    uint8_t* encoded_data, uint8_t const* key) {
-    uint8_t subkeys[DES_ROUNDS][6];
+static uint8_t* des_encode(uint8_t const* data, uint8_t* encoded_data,
+    uint8_t const** subkeys) {
     uint8_t tmp_data[6];
 
+    initial_permutation(encoded_data);
+    for (size_t r = 0; r < DES_ROUNDS; r++) {
+        ft_memcpy(tmp_data,
+            encoded_data + DES_BLOCK_SIZE / 2, DES_BLOCK_SIZE / 2);
+        feistel(tmp_data, subkeys[r]);
+        for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
+            encoded_data[j] ^= tmp_data[j];
+        }
+        ft_memcpy(tmp_data, encoded_data, DES_BLOCK_SIZE / 2);
+        ft_memcpy(encoded_data, encoded_data + DES_BLOCK_SIZE / 2,
+            DES_BLOCK_SIZE / 2);
+        ft_memcpy(encoded_data + DES_BLOCK_SIZE / 2,
+            tmp_data, DES_BLOCK_SIZE / 2);
+    }
+}
+
+static uint8_t* des_ecb_mode(uint8_t const* data, size_t data_size,
+    uint8_t* processed_data, uint8_t const* key, t_des_flags flags) {
+    uint8_t subkeys[DES_ROUNDS][6];
+
     generate_subkeys(key, subkeys);
-    ft_memcpy(encoded_data, data, data_size);
-    pkcs5_padding(data_size, encoded_data);
+    ft_memcpy(processed_data, data, data_size);
+    if (!flags.d) {
+        pkcs5_padding(data_size, processed_data);
+    }
     for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
-        initial_permutation(encoded_data + i * DES_BLOCK_SIZE);
-        for (size_t r = 0; r < DES_ROUNDS; r++) {
-            ft_memcpy(tmp_data,
-                encoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
-                DES_BLOCK_SIZE / 2);
-            feistel(tmp_data, subkeys[r]);
-            for (size_t j = 0; j < DES_BLOCK_SIZE / 2; j++) {
-                encoded_data[DES_BLOCK_SIZE * i + j] ^= tmp_data[j];
-            }
-            ft_memcpy(tmp_data, encoded_data + i * DES_BLOCK_SIZE,
-                DES_BLOCK_SIZE / 2);
-            ft_memcpy(encoded_data + i * DES_BLOCK_SIZE,
-                encoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
-                DES_BLOCK_SIZE / 2);
-            ft_memcpy(encoded_data + i * DES_BLOCK_SIZE + DES_BLOCK_SIZE / 2,
-                tmp_data, DES_BLOCK_SIZE / 2);
+        if (flags.d) {
+            des_decode(data + i * DES_BLOCK_SIZE, processed_data, subkeys);
+        }
+        else {
+            des_encode(data + i * DES_BLOCK_SIZE, processed_data, subkeys);
         }
     }
+    if (flags.d) {
+        remove_pkcs5_padding(processed_data);
+    }
+
 }
 
 static int parse_des_flags(int argc, char const* argv[],
