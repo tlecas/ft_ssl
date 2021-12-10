@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/07 17:09:27 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/10 13:12:32 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -85,6 +85,8 @@ void sha256(int, char const**);
 void base64(int, char const**);
 
 void des(int, char const**);
+void des_ecb(int, char const**);
+void des_cbc(int, char const**);
 
 size_t read_file(char const*, uint8_t**);
 size_t read_data(int, uint8_t**);
