@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/10 15:55:03 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/15 17:01:53 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -266,6 +266,32 @@ static void generate_subkeys(uint8_t const* key, uint8_t subkeys[DES_ROUNDS][6])
 
 }
 
+static size_t des_cbc_mode(uint8_t const* data, size_t data_size,
+    uint8_t* processed_data, uint8_t const* key, t_des_flags flags) {
+    uint8_t subkeys[DES_ROUNDS][6];
+    size_t output_data_size;
+
+    check_iv(flags.v_str); // check flag? what to do with no flag?
+    generate_subkeys(key, subkeys);
+    ft_memcpy(processed_data, data, data_size);
+    if (!flags.d) {
+        output_data_size = pkcs5_padding(data_size, processed_data);
+    }
+    else {
+        for (size_t i = 0; i < DES_ROUNDS / 2; i++) {
+            swap(subkeys[i], subkeys[DES_ROUNDS - i - 1]);
+        }
+    }
+    for (size_t i = 0; i <= data_size / DES_BLOCK_SIZE; i++) {
+
+        des_cipher(processed_data + i * DES_BLOCK_SIZE, subkeys);
+    }
+    if (flags.d) {
+        output_data_size = data_size - check_pkcs5_padding(processed_data);
+    }
+    return output_data_size;
+}
+
 static size_t des_ecb_mode(uint8_t const* data, size_t data_size,
     uint8_t* processed_data, uint8_t const* key, t_des_flags flags) {
     uint8_t subkeys[DES_ROUNDS][6];
@@ -367,7 +393,7 @@ static int parse_des_flags(int argc, char const* argv[],
     return arg_inc;
 }
 
-static void key_from_password(uint8_t key[8]) {
+static void key_from_password(uint8_t key[8], uint8_t const* password) {
 
 }
 
@@ -413,8 +439,11 @@ void des_ecb(int argc, char const* argv[]) {
     if (flags.k) {
         key_as_argument(key, flags);
     }
+    else if (flags.p) {
+        key_from_password(key, flags.p_str);
+    }
     else {
-        key_from_password(key);
+        key_from_password(key, getpass("enter des-ecb encryption password:"));
     }
 }
 
