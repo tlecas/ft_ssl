@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/10 13:12:32 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/16 13:48:24 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,7 @@
 #define WRITE_BUF_SIZE 65536
 #define DES_BLOCK_SIZE 8
 #define DES_ROUNDS 16
+#define KEY_SIZE 8
 #define SUBKEY_SIZE 6
 
 typedef enum e_bool
@@ -100,6 +101,7 @@ void print_hash(char const*, char const*, uint8_t const*, size_t, t_flags,
 
 void print_usage(void);
 void print_invalid_command(const char*);
+void print_invalid_parameter(const char*);
 void print_invalid_flag(char const);
 void print_invalid_s_flag_usage(void);
 void print_invalid_filename_flag_usage(const char);
