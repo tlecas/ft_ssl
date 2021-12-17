@@ -6,11 +6,80 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/16 13:51:23 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/17 18:08:58 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "ft_ssl.h"
+
+void array_assignment_by_xor(uint8_t* dest, uint8_t const* src, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        dest[i] ^= src[i];
+    }
+}
+
+static void hmac_sha256(uint8_t* key, size_t key_size, uint8_t* text,
+    size_t text_size, uint8_t* hmac) {
+    uint8_t modified_key[SHA256_BLOCK_SIZE];
+    uint8_t o_key_pad[SHA256_BLOCK_SIZE];
+    uint8_t i_key_pad[SHA256_BLOCK_SIZE];
+    uint8_t sha256_output_tmp[SHA256_OUTPUT_SIZE];
+    uint8_t key_text_cat[SHA256_BLOCK_SIZE + text_size];
+    uint8_t key_hash_cat[SHA256_BLOCK_SIZE + SHA256_OUTPUT_SIZE];
+
+    ft_memset(modified_key, 0, sizeof(modified_key));
+    if (key_size > SHA256_BLOCK_SIZE) {
+        sha256_hash(key, key_size, modified_key);
+        key_size = SHA256_OUTPUT_SIZE;
+    }
+    else {
+        ft_memcpy(modified_key, key, key_size);
+    }
+    for (size_t i = 0; i < SHA256_BLOCK_SIZE; i++) {
+        o_key_pad[i] = modified_key[i] ^ 0x5c;
+        i_key_pad[i] = modified_key[i] ^ 0x36;
+    }
+    ft_memcpy(key_text_cat, i_key_pad, sizeof(i_key_pad));
+    ft_memcpy(key_text_cat + sizeof(i_key_pad), text, text_size);
+    sha256_hash(key_text_cat, sizeof(key_text_cat), sha256_output_tmp);
+    ft_memcpy(key_hash_cat, o_key_pad, sizeof(o_key_pad));
+    ft_memcpy(key_hash_cat + sizeof(o_key_pad), sha256_output_tmp,
+        sizeof(sha256_output_tmp));
+    sha256_hash(key_hash_cat, sizeof(key_hash_cat), hmac);
+}
+
+static void pbkdf2(char const* pwd, size_t pwd_size, char const* salt,
+    size_t salt_size, int iter_count, uint8_t* key, size_t key_len,
+    void(*prf)(), size_t prf_output_size) {
+    int l;
+    int r;
+    uint8_t t[prf_output_size];
+    uint8_t u[prf_output_size];
+    uint8_t tmp_u[prf_output_size];
+    uint8_t tmp_salt[salt_size + sizeof(uint32_t)];
+
+    if (key_len > UINT32_MAX * prf_output_size) {
+        fprintf(stderr, "derived key too long");
+        exit(0);
+    }
+    l = key_len / prf_output_size;
+    l += key_len % prf_output_size ? 1 : 0;
+    r = key_len - (l - 1) * prf_output_size;
+    for (size_t i = 1; i <= l; i++) {
+        ft_memcpy(tmp_salt, salt, salt_size);
+        for (size_t j = 0; j < sizeof(uint32_t); j++) {
+            tmp_salt[salt_size + j] = ((uint32_t)i >> 24 - j * CHAR_BIT) & 0xff; // most significant byte regardless of endianness?
+        }
+        prf(pwd, pwd_size, tmp_salt, sizeof(tmp_salt), t);
+        ft_memcpy(u, t, sizeof(u));
+        for (size_t j = 2; j <= iter_count; j++) {
+            prf(pwd, pwd_size, u, sizeof(u), u);
+            array_assign_by_xor(t, u, sizeof(t));
+        }
+
+    }
+
+}
 
 void swap(uint8_t* a, uint8_t* b) {
     if (a != b) {
@@ -266,6 +335,7 @@ static void generate_subkeys(uint8_t const* key, uint8_t subkeys[DES_ROUNDS][6])
 
 }
 
+
 static size_t des_cbc_mode(uint8_t const* data, size_t data_size,
     uint8_t* processed_data, uint8_t const* key, t_des_flags flags) {
     uint8_t subkeys[DES_ROUNDS][6];
@@ -390,6 +460,10 @@ static int parse_des_flags(int argc, char const* argv[],
         }
         arg_inc = tmp;
     }
+    if (argv[arg_inc]) {
+        print_invalid_parameter(argv[arg_inc]);
+        return 0;
+    }
     return arg_inc;
 }
 
@@ -426,6 +500,9 @@ void des_cbc(int argc, char const* argv[]) {
     if (!parse_des_flags(argc, argv, &flags)) {
         return;
     }
+    if (!flags.v) {
+        // openssl wiki has good hints
+    }
 }
 
 void des_ecb(int argc, char const* argv[]) {
@@ -443,7 +520,7 @@ void des_ecb(int argc, char const* argv[]) {
         key_from_password(key, flags.p_str);
     }
     else {
-        key_from_password(key, getpass("enter des-ecb encryption password:"));
+        key_from_password(key, getpass("Enter des-ecb encryption password:"));
     }
 }
 

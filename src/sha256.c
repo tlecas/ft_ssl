@@ -6,13 +6,13 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/15 14:37:56 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/18 16:07:23 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/17 13:51:55 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include"ft_ssl.h"
 
-static void sha256_hash(uint8_t const* data, size_t data_size, uint8_t* hash)
+void sha256_hash(uint8_t const* data, size_t data_size, uint8_t* hash)
 {
     uint32_t k[64] = { 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
         0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

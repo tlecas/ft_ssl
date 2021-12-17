@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/16 13:48:24 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/17 13:54:22 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,8 @@
 
 #define READ_BUF_SIZE 4096
 #define WRITE_BUF_SIZE 65536
+#define SHA256_BLOCK_SIZE 64
+#define SHA256_OUTPUT_SIZE 32
 #define DES_BLOCK_SIZE 8
 #define DES_ROUNDS 16
 #define KEY_SIZE 8
@@ -82,6 +84,7 @@ typedef struct s_hash
 void md5(int, char const**);
 
 void sha256(int, char const**);
+void sha256_hash(uint8_t const*, size_t, uint8_t*);
 
 void base64(int, char const**);
 

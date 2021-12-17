@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/30 15:50:36 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/16 16:21:02 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -155,6 +155,10 @@ static int parse_base64_flags(int argc, char const* argv[],
             }
         }
         arg_inc = tmp;
+    }
+    if (argv[arg_inc]) {
+        print_invalid_parameter(argv[arg_inc]);
+        return 0;
     }
     return arg_inc;
 }
