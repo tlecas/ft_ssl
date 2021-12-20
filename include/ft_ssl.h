@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/17 13:54:22 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/20 17:53:29 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,10 @@
 #define DES_BLOCK_SIZE 8
 #define DES_ROUNDS 16
 #define KEY_SIZE 8
+#define SUB_KEY_SIZE 6
+#define SALT_SIZE 8
 #define SUBKEY_SIZE 6
+#define PBKDF2_DEFAULT_ITERATIONS 10000
 
 typedef enum e_bool
 {

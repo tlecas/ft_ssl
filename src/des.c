@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/17 18:08:58 by tlecas           ###   ########.fr       */
+/*   Updated: 2021/12/20 17:58:15 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -48,14 +48,13 @@ static void hmac_sha256(uint8_t* key, size_t key_size, uint8_t* text,
     sha256_hash(key_hash_cat, sizeof(key_hash_cat), hmac);
 }
 
-static void pbkdf2(char const* pwd, size_t pwd_size, char const* salt,
-    size_t salt_size, int iter_count, uint8_t* key, size_t key_len,
+static void pbkdf2(char const* pwd, size_t pwd_size, uint8_t const* salt,
+    size_t salt_size, size_t iter_count, uint8_t* key, size_t key_len,
     void(*prf)(), size_t prf_output_size) {
-    int l;
-    int r;
+    size_t l;
+    size_t r;
     uint8_t t[prf_output_size];
     uint8_t u[prf_output_size];
-    uint8_t tmp_u[prf_output_size];
     uint8_t tmp_salt[salt_size + sizeof(uint32_t)];
 
     if (key_len > UINT32_MAX * prf_output_size) {
@@ -68,17 +67,16 @@ static void pbkdf2(char const* pwd, size_t pwd_size, char const* salt,
     for (size_t i = 1; i <= l; i++) {
         ft_memcpy(tmp_salt, salt, salt_size);
         for (size_t j = 0; j < sizeof(uint32_t); j++) {
-            tmp_salt[salt_size + j] = ((uint32_t)i >> 24 - j * CHAR_BIT) & 0xff; // most significant byte regardless of endianness?
+            tmp_salt[salt_size + j] = ((uint32_t)i >> (24 - j * CHAR_BIT)) & 0xff;
         }
         prf(pwd, pwd_size, tmp_salt, sizeof(tmp_salt), t);
         ft_memcpy(u, t, sizeof(u));
         for (size_t j = 2; j <= iter_count; j++) {
-            prf(pwd, pwd_size, u, sizeof(u), u);
-            array_assign_by_xor(t, u, sizeof(t));
+            prf(pwd, pwd_size, u, sizeof(u), u); // no problem with writting hmac at text location?
+            array_assignment_by_xor(t, u, sizeof(t));
         }
-
+        ft_memcpy(key + i * prf_output_size, t, i == l ? r : sizeof(t));
     }
-
 }
 
 void swap(uint8_t* a, uint8_t* b) {
@@ -265,7 +263,7 @@ static void feistel(uint8_t* half_block, uint8_t const* subkey) {
 }
 
 static void des_cipher(uint8_t* processed_data,
-    uint8_t const subkeys[DES_ROUNDS][6]) {
+    uint8_t const subkeys[DES_ROUNDS][SUBKEY_SIZE]) {
     uint8_t tmp_data[6];
 
     initial_permutation(processed_data);
@@ -318,8 +316,8 @@ static size_t pkcs5_padding(size_t data_size, uint8_t* data) {
 }
 
 static void generate_subkeys(uint8_t const* key, uint8_t subkeys[DES_ROUNDS][6]) {
-    uint8_t tmp_key[8];
-    uint8_t tmp_subkey[8];
+    uint8_t tmp_key[KEY_SIZE];
+    uint8_t tmp_subkey[KEY_SIZE];
     uint8_t rotation_amount[16] = { 1, 1, 2, 2, 2, 2, 2, 2,
         1, 2, 2, 2, 2, 2, 2, 1 };
 
@@ -338,7 +336,7 @@ static void generate_subkeys(uint8_t const* key, uint8_t subkeys[DES_ROUNDS][6])
 
 static size_t des_cbc_mode(uint8_t const* data, size_t data_size,
     uint8_t* processed_data, uint8_t const* key, t_des_flags flags) {
-    uint8_t subkeys[DES_ROUNDS][6];
+    uint8_t subkeys[DES_ROUNDS][SUBKEY_SIZE];
     size_t output_data_size;
 
     check_iv(flags.v_str); // check flag? what to do with no flag?
@@ -364,7 +362,7 @@ static size_t des_cbc_mode(uint8_t const* data, size_t data_size,
 
 static size_t des_ecb_mode(uint8_t const* data, size_t data_size,
     uint8_t* processed_data, uint8_t const* key, t_des_flags flags) {
-    uint8_t subkeys[DES_ROUNDS][6];
+    uint8_t subkeys[DES_ROUNDS][SUBKEY_SIZE];
     size_t output_data_size;
 
     generate_subkeys(key, subkeys);
@@ -467,30 +465,62 @@ static int parse_des_flags(int argc, char const* argv[],
     return arg_inc;
 }
 
-static void key_from_password(uint8_t key[8], char const* password) {
-
-}
-
-static void key_as_argument(uint8_t key[8], t_des_flags flags) {
-    uint8_t char_key[16];
-
-    ft_memset(char_key, '0', sizeof(char_key));
-    ft_memcpy(char_key, flags.k_str, ft_strlen(flags.k_str) < sizeof(char_key) ?
-        ft_strlen(flags.k_str) : sizeof(char_key));
-    for (size_t i = 0; i < sizeof(char_key); i++) {
-        if (char_key[i] >= 'a' && char_key[i] <= 'f') {
-            char_key[i] -= 'a' - 'A';
+static void hex_argument_padding(const char* arg, uint8_t* padded_arg,
+    size_t padded_arg_size) {
+    ft_memset(padded_arg, 0, padded_arg_size);
+    ft_memcpy(padded_arg, arg, ft_strlen(arg) < padded_arg_size ?
+        ft_strlen(arg) : padded_arg_size);
+    for (size_t i = 0; i < padded_arg_size; i++) {
+        if (padded_arg[i] >= 'a' && padded_arg[i] <= 'f') {
+            padded_arg[i] -= 'a' - 'A';
         }
-        if ((char_key[i] < 'A' | char_key[i] > 'F') &
-            (char_key[i] < '0' | char_key[i] > '9')) {
-            fprintf(stderr, "Invalid hex key value: '%c'", char_key[i]);
+        if ((padded_arg[i] < 'A' | padded_arg[i] > 'F') &
+            (padded_arg[i] < '0' | padded_arg[i] > '9')) {
+            fprintf(stderr, "Invalid hex value: '%c' in hex string \"%s\"",
+                padded_arg[i], arg);
             exit(0);
         }
     }
-    for (size_t i = 0; i < KEY_SIZE; i++) {
-        key[i] = (hex_char_value(char_key[i * 2]) << 4) +
-            hex_char_value(char_key[i * 2 + 1]);
+}
+
+static void hex_str_to_binary(uint8_t* hex_str, uint8_t* bin, size_t bin_size) {
+    for (size_t i = 0; i < bin_size; i++) {
+        bin[i] = (hex_char_value(hex_str[i * 2]) << 4) +
+            hex_char_value(hex_str[i * 2 + 1]);
     }
+
+}
+
+static void key_from_password(uint8_t key[8], t_des_flags flags,
+    const char* pwd) {
+    int fd;
+    uint8_t salt[SALT_SIZE];
+    uint8_t salt_str[SALT_SIZE * 2];
+
+    if (flags.s) {
+        hex_argument_padding(flags.s_str, salt_str, sizeof(salt_str));
+        hex_str_to_binary(salt_str, salt, sizeof(salt));
+    }
+    else {
+        if (!(fd = open("/dev/urandom", O_RDONLY))) {
+            fprintf(stderr, "ft_ssl: /dev/urandom: ");
+            perror(NULL);
+            exit(0);
+        }
+        if (read(fd, salt, sizeof(salt)) == -1) {
+            perror("ft_ssl");
+            exit(0);
+        }
+    }
+    pbkdf2(pwd, ft_strlen(pwd), salt, sizeof(salt), PBKDF2_DEFAULT_ITERATIONS,
+        key, KEY_SIZE, hmac_sha256, SHA256_OUTPUT_SIZE);
+}
+
+static void key_as_argument(uint8_t key[8], t_des_flags flags) {
+    uint8_t key_str[KEY_SIZE * 2];
+
+    hex_argument_padding(flags.k_str, key_str, sizeof(key_str));
+    hex_str_to_binary(key_str, key, KEY_SIZE);
 }
 
 void des_cbc(int argc, char const* argv[]) {
@@ -506,7 +536,7 @@ void des_cbc(int argc, char const* argv[]) {
 }
 
 void des_ecb(int argc, char const* argv[]) {
-    uint8_t key[8];
+    uint8_t key[KEY_SIZE];
     t_des_flags flags;
 
     ft_memset(&flags, 0, sizeof(flags));
@@ -517,10 +547,10 @@ void des_ecb(int argc, char const* argv[]) {
         key_as_argument(key, flags);
     }
     else if (flags.p) {
-        key_from_password(key, flags.p_str);
+        key_from_password(key, flags, flags.p_str);
     }
     else {
-        key_from_password(key, getpass("Enter des-ecb encryption password:"));
+        key_from_password(key, flags, getpass("Enter des-ecb encryption password:"));
     }
 }
 
