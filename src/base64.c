@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/16 16:21:02 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/29 23:32:55 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@ static void filter_data(uint8_t const** data, size_t* data_size) {
     j = 0;
     filtered_data = malloc(*data_size);
     if (!filtered_data) {
-        perror("ft_ssl");
+        perror("ft_ssl: filter_data malloc");
         exit(EXIT_FAILURE);
     }
     for (size_t i = 0; i < *data_size; i++) {
@@ -47,7 +47,7 @@ static char* base64_decode(uint8_t const** data, size_t data_size) {
     filter_data(data, &data_size);
     str = malloc(3 * ((data_size - 1) / 4 + 1) + 1);
     if (!str) {
-        perror("ft_ssl");
+        perror("ft_ssl: base64_decode malloc");
         exit(EXIT_FAILURE);
     }
     j = 0;
@@ -84,7 +84,7 @@ static char* base64_encode(uint8_t const* data, size_t data_size) {
     str = malloc(4 * ((data_size - 1) / 3 + 1)
         + (4 * ((data_size - 1) / 3 + 1) - 1) / 64 + 2);
     if (!str) {
-        perror("ft_ssl");
+        perror("ft_ssl: base64_encode malloc");
         exit(EXIT_FAILURE);
     }
     j = 0;

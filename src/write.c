@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/25 17:08:34 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/30 12:47:38 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/30 00:03:40 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@ void write_data(int fd, uint8_t const* data, size_t data_size) {
     while (data_size >= WRITE_BUF_SIZE) {
         if (write(fd, tmp, WRITE_BUF_SIZE) == -1) {
             free((void*)data);
-            perror("ft_ssl");
+            perror("ft_ssl: write_data first write call");
             exit(EXIT_FAILURE);
         }
         tmp += WRITE_BUF_SIZE;
@@ -27,7 +27,7 @@ void write_data(int fd, uint8_t const* data, size_t data_size) {
     }
     if (write(fd, tmp, data_size) == -1) {
         free((void*)data);
-        perror("ft_ssl");
+        perror("ft_ssl: write_data second write call");
         exit(EXIT_FAILURE);
     }
 }

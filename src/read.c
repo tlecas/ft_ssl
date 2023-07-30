@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/18 15:58:26 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/25 17:08:45 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/30 00:03:52 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,16 +23,16 @@ size_t read_data(int fd, uint8_t** data_read)
     total_bytes_read = 0;
     while ((bytes_read = read(fd, buf, READ_BUF_SIZE)) > 0) {
         if (bytes_read == -1) {
-            perror("ft_ssl");
+            perror("ft_ssl: read_data read");
             break;
         }
         tmp = *data_read;
         *data_read = malloc(bytes_read + total_bytes_read);
         if (!*data_read) {
+            perror("ft_ssl: read_data malloc");
             if (tmp) {
                 free(tmp);
             }
-            perror("ft_ssl");
             exit(EXIT_FAILURE);
         }
         if (tmp) {

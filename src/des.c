@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/20 17:58:15 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/30 06:22:49 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -75,7 +75,7 @@ static void pbkdf2(char const* pwd, size_t pwd_size, uint8_t const* salt,
             prf(pwd, pwd_size, u, sizeof(u), u); // no problem with writting hmac at text location?
             array_assignment_by_xor(t, u, sizeof(t));
         }
-        ft_memcpy(key + i * prf_output_size, t, i == l ? r : sizeof(t));
+        ft_memcpy(key + (i - 1) * prf_output_size, t, i == l ? r : sizeof(t));
     }
 }
 
@@ -413,7 +413,7 @@ static int parse_des_flags(int argc, char const* argv[],
                 break;
             case 'k':
                 if (!(argv[++tmp])) {
-                    print_invalid_filename_flag_usage(argv[arg_inc][i]);
+                    print_invalid_key_flag_usage();
                     return 0;
                 }
                 flags->k = true;
@@ -429,7 +429,7 @@ static int parse_des_flags(int argc, char const* argv[],
                 break;
             case 'p':
                 if (!(argv[++tmp])) {
-                    print_invalid_filename_flag_usage(argv[arg_inc][i]);
+                    print_invalid_password_flag_usage();
                     return 0;
                 }
                 flags->p = true;
@@ -437,7 +437,7 @@ static int parse_des_flags(int argc, char const* argv[],
                 break;
             case 's':
                 if (!(argv[++tmp])) {
-                    print_invalid_filename_flag_usage(argv[arg_inc][i]);
+                    print_invalid_salt_flag_usage();
                     return 0;
                 }
                 flags->s = true;
@@ -445,7 +445,7 @@ static int parse_des_flags(int argc, char const* argv[],
                 break;
             case 'v':
                 if (!(argv[++tmp])) {
-                    print_invalid_filename_flag_usage(argv[arg_inc][i]);
+                    print_invalid_vector_flag_usage();
                     return 0;
                 }
                 flags->v = true;
@@ -502,13 +502,18 @@ static void key_from_password(uint8_t key[8], t_des_flags flags,
         hex_str_to_binary(salt_str, salt, sizeof(salt));
     }
     else {
-        if (!(fd = open("/dev/urandom", O_RDONLY))) {
+        if ((fd = open("/dev/urandom", O_RDONLY)) == -1) {
             fprintf(stderr, "ft_ssl: /dev/urandom: ");
             perror(NULL);
             exit(0);
         }
         if (read(fd, salt, sizeof(salt)) == -1) {
-            perror("ft_ssl");
+            perror("ft_ssl: key_from_password read");
+            exit(0);
+        }
+        if (close(fd) == -1) {
+            fprintf(stderr, "ft_ssl: /dev/urandom: ");
+            perror(NULL);
             exit(0);
         }
     }
@@ -538,6 +543,9 @@ void des_cbc(int argc, char const* argv[]) {
 void des_ecb(int argc, char const* argv[]) {
     uint8_t key[KEY_SIZE];
     t_des_flags flags;
+    uint8_t* file_data;
+    size_t file_size;
+    char* str;
 
     ft_memset(&flags, 0, sizeof(flags));
     if (!parse_des_flags(argc, argv, &flags)) {
@@ -551,6 +559,25 @@ void des_ecb(int argc, char const* argv[]) {
     }
     else {
         key_from_password(key, flags, getpass("Enter des-ecb encryption password:"));
+    }
+    if (flags.i) {
+        file_data = 0;
+        file_size = read_file(flags.i_str, &file_data);
+    }
+    else {
+        file_data = 0;
+        file_size = read_data(0, &file_data);
+    }
+    if (file_data) {
+        str = des_ecb_mode(file_data, file_size, );
+        free(file_data);
+        if (flags.o) {
+            write_file(flags.o_str, (uint8_t*)str, ft_strlen(str));
+        }
+        else {
+            printf("%s", str);
+        }
+        free(str);
     }
 }
 

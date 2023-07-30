@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2021/12/20 17:53:29 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/30 05:13:12 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -110,6 +110,10 @@ void print_invalid_command(const char*);
 void print_invalid_parameter(const char*);
 void print_invalid_flag(char const);
 void print_invalid_s_flag_usage(void);
+void print_invalid_salt_flag_usage(void);
+void print_invalid_password_flag_usage(void);
+void print_invalid_key_flag_usage(void);
+void print_invalid_vector_flag_usage(void);
 void print_invalid_filename_flag_usage(const char);
 void print_invalid_input(void);
 

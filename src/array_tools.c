@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/04 14:20:48 by tlecas            #+#    #+#             */
-/*   Updated: 2021/11/18 16:01:15 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/29 23:55:26 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -64,7 +64,7 @@ char* data_as_string(uint8_t* file_data, size_t file_size) {
     str = malloc(file_size * sizeof(*str) + 1);
     if (!str) {
         free(file_data);
-        perror("ft_ssl");
+        perror("ft_ssl: data_as_string malloc");
         exit(EXIT_FAILURE);
     }
     else {
