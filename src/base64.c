@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2023/07/29 23:32:55 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/31 02:34:06 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,17 +36,19 @@ static void filter_data(uint8_t const** data, size_t* data_size) {
     *data_size = j;
 }
 
-static char* base64_decode(uint8_t const** data, size_t data_size) {
+size_t base64_decode(uint8_t const** data, size_t data_size,
+    uint8_t** output) {
     static const char decoding[] = { 62,-1,-1,-1,63,52,53,54,55,56,57,58,59,60,
         61,-1,-1,-1,-2,-1,-1,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,
         19,20,21,22,23,24,25,-1,-1,-1,-1,-1,-1,26,27,28,29,30,31,32,33,34,35,36,
         37,38,39,40,41,42,43,44,45,46,47,48,49,50,51 };
     size_t j;
-    char* str;
+    size_t output_size;
 
     filter_data(data, &data_size);
-    str = malloc(3 * ((data_size - 1) / 4 + 1) + 1);
-    if (!str) {
+    output_size = data_size * 3 % 4 ? data_size * 3 / 4 + 1 : data_size * 3 / 4;
+    *output = malloc(output_size);
+    if (!(*output)) {
         perror("ft_ssl: base64_decode malloc");
         exit(EXIT_FAILURE);
     }
@@ -56,26 +58,23 @@ static char* base64_decode(uint8_t const** data, size_t data_size) {
             print_invalid_input();
             exit(0);
         }
-        str[j] = decoding[(*data)[i] - '+'] << 2 |
+        (*output)[j] = decoding[(*data)[i] - '+'] << 2 |
             decoding[(*data)[i + 1] - '+'] >> 4;
         if (i + 2 >= data_size) {
-            str[j + 1] = 0;
             break;
         }
-        str[j + 1] = decoding[(*data)[i + 1] - '+'] << 4 |
+        (*output)[j + 1] = decoding[(*data)[i + 1] - '+'] << 4 |
             decoding[(*data)[i + 2] - '+'] >> 2;
         if (i + 3 >= data_size) {
-            str[j + 2] = 0;
             break;
         }
-        str[j + 2] = decoding[(*data)[i + 2] - '+'] << 6 |
+        (*output)[j + 2] = decoding[(*data)[i + 2] - '+'] << 6 |
             decoding[(*data)[i + 3] - '+'];
-        str[j + 3] = 0;
     }
-    return str;
+    return output_size;
 }
 
-static char* base64_encode(uint8_t const* data, size_t data_size) {
+char* base64_encode(uint8_t const* data, size_t data_size) {
     const char table[] =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     size_t j;
@@ -168,6 +167,8 @@ void base64(int argc, char const* argv[]) {
     uint8_t* file_data;
     size_t file_size;
     char* str;
+    uint8_t* output;
+    size_t output_size;
 
     ft_memset(&flags, 0, sizeof(flags));
     if (!parse_base64_flags(argc, argv, &flags)) {
@@ -183,18 +184,25 @@ void base64(int argc, char const* argv[]) {
     }
     if (file_data) {
         if (flags.d) {
-            str = base64_decode((uint8_t const**)&file_data, file_size);
+            output_size = base64_decode((uint8_t const**)&file_data, file_size, &output);
+            if (flags.o) {
+                write_file(flags.o_str, output, output_size);
+            }
+            else {
+                write_data(STDOUT_FILENO, output, output_size);
+            }
+            free(output);
         }
         else {
             str = base64_encode(file_data, file_size);
+            if (flags.o) {
+                write_file(flags.o_str, (uint8_t*)str, ft_strlen(str));
+            }
+            else {
+                printf("%s", str);
+            }
+            free(str);
         }
         free(file_data);
-        if (flags.o) {
-            write_file(flags.o_str, (uint8_t*)str, ft_strlen(str));
-        }
-        else {
-            printf("%s", str);
-        }
-        free(str);
     }
 }

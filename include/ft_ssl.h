@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2023/07/30 05:13:12 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/31 04:39:04 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -90,6 +90,8 @@ void sha256(int, char const**);
 void sha256_hash(uint8_t const*, size_t, uint8_t*);
 
 void base64(int, char const**);
+char* base64_encode(uint8_t const*, size_t);
+size_t base64_decode(uint8_t const**, size_t, uint8_t**);
 
 void des(int, char const**);
 void des_ecb(int, char const**);
