@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/24 10:50:14 by tlecas            #+#    #+#             */
-/*   Updated: 2023/07/31 02:34:06 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/31 19:38:41 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,7 +46,7 @@ size_t base64_decode(uint8_t const** data, size_t data_size,
     size_t output_size;
 
     filter_data(data, &data_size);
-    output_size = data_size * 3 % 4 ? data_size * 3 / 4 + 1 : data_size * 3 / 4;
+    output_size = data_size * 3 % 4 ? data_size * 3 / 4 : data_size * 3 / 4 - 1;
     *output = malloc(output_size);
     if (!(*output)) {
         perror("ft_ssl: base64_decode malloc");

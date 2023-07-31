@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/10/28 12:57:00 by tlecas            #+#    #+#             */
-/*   Updated: 2023/07/31 04:39:04 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/31 20:42:46 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,6 +33,7 @@
 #define SALT_SIZE 8
 #define SUBKEY_SIZE 6
 #define PBKDF2_DEFAULT_ITERATIONS 10000
+#define MAGIC_VALUE_SIZE 8
 
 typedef enum e_bool
 {

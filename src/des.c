@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/30 14:56:48 by tlecas            #+#    #+#             */
-/*   Updated: 2023/07/31 17:40:39 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/31 22:37:27 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,12 +67,13 @@ static void pbkdf2(char const* pwd, size_t pwd_size, uint8_t const* salt,
     for (size_t i = 1; i <= l; i++) {
         ft_memcpy(tmp_salt, salt, salt_size);
         for (size_t j = 0; j < sizeof(uint32_t); j++) {
-            tmp_salt[salt_size + j] = ((uint32_t)i >> (24 - j * CHAR_BIT)) & 0xff;
+            tmp_salt[salt_size + j] = ((uint32_t)i >> (24 - j * CHAR_BIT))
+                & 0xff;
         }
         prf(pwd, pwd_size, tmp_salt, sizeof(tmp_salt), t);
         ft_memcpy(u, t, sizeof(u));
         for (size_t j = 2; j <= iter_count; j++) {
-            prf(pwd, pwd_size, u, sizeof(u), u); // no problem with writting hmac at text location?
+            prf(pwd, pwd_size, u, sizeof(u), u);
             array_assignment_by_xor(t, u, sizeof(t));
         }
         ft_memcpy(key + (i - 1) * prf_output_size, t, i == l ? r : sizeof(t));
@@ -210,32 +211,6 @@ static void permutated_choice_one(uint8_t* block) {
     permute(block, table, 8);
 }
 
-/*static void permutated_choice_one(uint8_t* block) {
-    uint8_t table[64] = { 54, 47, 40, 33, 22, 15, 8, 1,
-        55, 48, 41, 34, 23, 16, 9, 2,
-        56, 49, 42, 35, 24, 17, 10, 3,
-        57, 50, 43, 36, 0, 0, 0, 0,
-        60, 53, 46, 39, 28, 21, 14, 7,
-        59, 52, 45, 38, 27, 20, 13, 6,
-        58, 51, 44, 37, 26, 19, 12, 5,
-        25, 18, 11, 4, 0, 0, 0, 0 };
-
-    permute(block, table, 8);
-}
-
-static void drop_parity(uint8_t* block) {
-    uint8_t table[64] = { 1, 2, 3, 4, 5, 6, 7, 9,
-        10, 11, 12, 13, 14, 15, 17, 18,
-        19, 20, 21, 22, 23, 25, 26, 27,
-        28, 29, 30, 31, 0, 0, 0, 0,
-        33, 34, 35, 36, 37, 38, 39, 41,
-        42, 43, 44, 45, 46, 47, 49, 50,
-        51, 52, 53, 54, 55, 57, 58, 59,
-        60, 61, 62, 63, 0, 0, 0, 0 };
-
-    permute(block, table, 8);
-}*/
-
 static void permutation(uint8_t* block) {
     uint8_t table[32] = { 16, 7, 20, 21, 29, 12, 28, 17,
         1, 15, 23, 26, 5, 18, 31, 10,
@@ -316,16 +291,16 @@ static void des_cipher(uint8_t* processed_data,
     final_permutation(processed_data);
 }
 
-static size_t check_pkcs5_padding(uint8_t* data) {
+static size_t check_pkcs5_padding(uint8_t* data, size_t block_size) {
     uint8_t padding_size;
 
-    padding_size = data[DES_BLOCK_SIZE - 1];
-    if (padding_size > DES_BLOCK_SIZE) {
+    padding_size = *data;
+    if (padding_size > block_size) {
         fprintf(stderr, "Padding of decoded data is incorrect.\n");
         exit(0);
     }
-    for (size_t i = 0; i < padding_size; i++) {
-        if (data[DES_BLOCK_SIZE - 1 - i] != padding_size) {
+    for (size_t i = 1; i < padding_size; i++) {
+        if (*(data - i) != padding_size) {
             fprintf(stderr, "Padding of decoded data is incorrect.\n");
             exit(0);
         }
@@ -346,7 +321,8 @@ static void pkcs5_padding(size_t data_size, uint8_t* data, size_t block_size) {
     }
 }
 
-static void generate_subkeys(uint8_t const* key, uint8_t subkeys[DES_ROUNDS][SUB_KEY_SIZE]) {
+static void generate_subkeys(uint8_t const* key,
+    uint8_t subkeys[DES_ROUNDS][SUB_KEY_SIZE]) {
     uint8_t tmp_key[KEY_SIZE];
     uint8_t tmp_subkey[KEY_SIZE];
     uint8_t rotation_amount[16] = { 1, 1, 2, 2, 2, 2, 2, 2,
@@ -361,6 +337,69 @@ static void generate_subkeys(uint8_t const* key, uint8_t subkeys[DES_ROUNDS][SUB
         permutated_choice_two(tmp_subkey);
         ft_memcpy(subkeys[i], tmp_subkey, SUBKEY_SIZE);
     }
+}
+
+static size_t des_cbc_mode(uint8_t const* input_data, size_t input_data_size,
+    uint8_t** output_data, uint8_t const* key, uint8_t* iv,
+    t_des_flags flags) {
+    uint8_t subkeys[DES_ROUNDS][SUB_KEY_SIZE];
+    size_t output_data_size;
+    uint8_t tmp_iv[DES_BLOCK_SIZE];
+
+    generate_subkeys(key, subkeys);
+    if (!flags.d) {
+        output_data_size = input_data_size + DES_BLOCK_SIZE
+            - (input_data_size % DES_BLOCK_SIZE);
+        *output_data = malloc(output_data_size);
+        if (!(*output_data)) {
+            perror("ft_ssl: des_cbc_mode output_data malloc");
+            exit(EXIT_FAILURE);
+        }
+        ft_memcpy(*output_data, input_data, input_data_size);
+        pkcs5_padding(input_data_size, *output_data, DES_BLOCK_SIZE);
+    }
+    else {
+        for (size_t i = 0; i < DES_ROUNDS / 2; i++) {
+            for (size_t j = 0; j < SUB_KEY_SIZE; j++)
+            {
+                swap(&(subkeys[i][j]), &(subkeys[DES_ROUNDS - i - 1][j]));
+            }
+        }
+        output_data_size = input_data_size;
+        *output_data = malloc(output_data_size);
+        ft_memcpy(*output_data, input_data, input_data_size);
+    }
+    if (!flags.d) {
+        for (size_t i = 0; i < output_data_size / DES_BLOCK_SIZE; i++) {
+            for (size_t j = 0; j < DES_BLOCK_SIZE; j++)
+            {
+                (*output_data)[i * DES_BLOCK_SIZE + j] ^= iv[j];
+            }
+            des_cipher((*output_data) + i * DES_BLOCK_SIZE, subkeys);
+            for (size_t j = 0; j < DES_BLOCK_SIZE; j++)
+            {
+                iv[j] = (*output_data)[i * DES_BLOCK_SIZE + j];
+            }
+        }
+    }
+    if (flags.d) {
+        for (size_t i = 0; i < output_data_size / DES_BLOCK_SIZE; i++) {
+            for (size_t j = 0; j < DES_BLOCK_SIZE; j++)
+            {
+                tmp_iv[j] = iv[j];
+                iv[j] = (*output_data)[i * DES_BLOCK_SIZE + j];
+            }
+            des_cipher((*output_data) + i * DES_BLOCK_SIZE, subkeys);
+            for (size_t j = 0; j < DES_BLOCK_SIZE; j++)
+            {
+                (*output_data)[i * DES_BLOCK_SIZE + j] ^= tmp_iv[j];
+            }
+        }
+        output_data_size -= check_pkcs5_padding((*output_data)
+            + output_data_size - 1,
+            DES_BLOCK_SIZE);
+    }
+    return output_data_size;
 }
 
 static size_t des_ecb_mode(uint8_t const* input_data, size_t input_data_size,
@@ -382,7 +421,10 @@ static size_t des_ecb_mode(uint8_t const* input_data, size_t input_data_size,
     }
     else {
         for (size_t i = 0; i < DES_ROUNDS / 2; i++) {
-            swap(subkeys[i], subkeys[DES_ROUNDS - i - 1]);
+            for (size_t j = 0; j < SUB_KEY_SIZE; j++)
+            {
+                swap(&(subkeys[i][j]), &(subkeys[DES_ROUNDS - i - 1][j]));
+            }
         }
         output_data_size = input_data_size;
         *output_data = malloc(output_data_size);
@@ -392,8 +434,8 @@ static size_t des_ecb_mode(uint8_t const* input_data, size_t input_data_size,
         des_cipher((*output_data) + i * DES_BLOCK_SIZE, subkeys);
     }
     if (flags.d) {
-        output_data_size = input_data_size
-            - check_pkcs5_padding((*output_data) + output_data_size - DES_BLOCK_SIZE);
+        output_data_size -= check_pkcs5_padding((*output_data) + output_data_size - 1,
+            DES_BLOCK_SIZE);
     }
     return output_data_size;
 }
@@ -504,14 +546,6 @@ static void hex_argument_padding(const char* arg, uint8_t* padded_arg,
     }
 }
 
-/*static void binary_to_hex_str(uint8_t* bin, uint8_t* hex_str, size_t hex_str_size) {
-    for (size_t i = 0; i < hex_str_size; i += 2) {
-        hex_str[i] = bin_hex_value((bin[i / 2]) >> 4);
-        hex_str[i + 1] = bin_hex_value((bin[i / 2]) & 0x0f);
-    }
-
-}*/
-
 static void hex_str_to_binary(uint8_t* hex_str, uint8_t* bin, size_t bin_size) {
     for (size_t i = 0; i < bin_size; i++) {
         bin[i] = (hex_char_value(hex_str[i * 2]) << 4) |
@@ -520,19 +554,34 @@ static void hex_str_to_binary(uint8_t* hex_str, uint8_t* bin, size_t bin_size) {
 
 }
 
-static void key_from_password(uint8_t key[8], t_des_flags flags,
-    const char* pwd) {
+static void key_from_password(uint8_t key[8], uint8_t* salt, t_des_flags flags,
+    const char* pwd, uint8_t** file_data, size_t* file_size) {
     int fd;
-    uint8_t salt[SALT_SIZE];
     uint8_t salt_str[SALT_SIZE * 2];
-    //uint8_t key_str[KEY_SIZE * 2];
+    uint8_t* tmp;
+
 
     if (flags.s) {
         hex_argument_padding(flags.s_str, salt_str, sizeof(salt_str));
-        //printf("salt: %.*s\n", SALT_SIZE * 2, salt_str);
         hex_str_to_binary(salt_str, salt, sizeof(salt));
-        //binary_to_hex_str(salt, salt_str, sizeof(salt_str));
-        //printf("salt again: %.*s\n", SALT_SIZE * 2, salt_str);
+    }
+    else if (flags.d) {
+        if ((*file_data)[0] == 'S' && (*file_data)[1] == 'a' &&
+            (*file_data)[2] == 'l' && (*file_data)[3] == 't' &&
+            (*file_data)[4] == 'e' && (*file_data)[5] == 'd' &&
+            (*file_data)[6] == '_' && (*file_data)[7] == '_') {
+            ft_memcpy(salt, (*file_data) + MAGIC_VALUE_SIZE, SALT_SIZE);
+            *file_size = (*file_size) - MAGIC_VALUE_SIZE - SALT_SIZE;
+            tmp = malloc(*file_size);
+            if (!tmp) {
+                perror("ft_ssl: des malloc");
+                exit(EXIT_FAILURE);
+            }
+            ft_memcpy(tmp, (*file_data) + MAGIC_VALUE_SIZE + SALT_SIZE,
+                *file_size);
+            free(*file_data);
+            *file_data = tmp;
+        }
     }
     else {
         if ((fd = open("/dev/urandom", O_RDONLY)) == -1) {
@@ -552,20 +601,25 @@ static void key_from_password(uint8_t key[8], t_des_flags flags,
     }
     pbkdf2(pwd, ft_strlen(pwd), salt, sizeof(salt), PBKDF2_DEFAULT_ITERATIONS,
         key, KEY_SIZE, hmac_sha256, SHA256_OUTPUT_SIZE);
-    //binary_to_hex_str(key, key_str, sizeof(key_str));
-    //printf("key: %.*s\n", KEY_SIZE * 2, key_str);
 }
 
-static void key_as_argument(uint8_t key[8], t_des_flags flags) {
+static void iv_as_argument(uint8_t iv[DES_BLOCK_SIZE], t_des_flags flags) {
+    uint8_t iv_str[DES_BLOCK_SIZE * 2];
+
+    hex_argument_padding(flags.v_str, iv_str, sizeof(iv_str));
+    hex_str_to_binary(iv_str, iv, DES_BLOCK_SIZE);
+}
+
+static void key_as_argument(uint8_t key[KEY_SIZE], t_des_flags flags) {
     uint8_t key_str[KEY_SIZE * 2];
 
     hex_argument_padding(flags.k_str, key_str, sizeof(key_str));
-    //printf("key: %.*s\n", KEY_SIZE * 2, key_str);
     hex_str_to_binary(key_str, key, KEY_SIZE);
 }
 
-void des(int argc, char const* argv[]) {
+void des_cbc(int argc, char const* argv[]) {
     uint8_t key[KEY_SIZE];
+    uint8_t iv[DES_BLOCK_SIZE];
     t_des_flags flags;
     uint8_t* file_data;
     size_t file_size;
@@ -573,19 +627,12 @@ void des(int argc, char const* argv[]) {
     size_t  output_size;
     uint8_t* tmp;
     char* str;
+    uint8_t salt[SALT_SIZE];
+
 
     ft_memset(&flags, 0, sizeof(flags));
     if (!parse_des_flags(argc, argv, &flags)) {
         return;
-    }
-    if (flags.k) {
-        key_as_argument(key, flags);
-    }
-    else if (flags.p) {
-        key_from_password(key, flags, flags.p_str);
-    }
-    else {
-        key_from_password(key, flags, getpass("Enter des-ecb encryption password:"));
     }
     if (flags.i) {
         file_data = 0;
@@ -597,11 +644,46 @@ void des(int argc, char const* argv[]) {
     }
     if (file_data) {
         if (flags.a && flags.d) {
-            file_size = base64_decode((uint8_t const**)&file_data, file_size, &tmp);
+            file_size = base64_decode((uint8_t const**)&file_data, file_size,
+                &tmp);
             free(file_data);
             file_data = tmp;
         }
-        output_size = des_ecb_mode(file_data, file_size, &output, key, flags);
+    }
+    else {
+        return;
+    }
+    if (flags.k) {
+        key_as_argument(key, flags);
+    }
+    else if (flags.p) {
+        key_from_password(key, salt, flags, flags.p_str, &file_data,
+            &file_size);
+    }
+    else {
+        key_from_password(key, salt, flags,
+            getpass("Enter des-cbc encryption password:"), &file_data,
+            &file_size);
+    }
+    if (flags.v) {
+        iv_as_argument(iv, flags);
+    }
+    if (file_data) {
+        output_size = des_cbc_mode(file_data, file_size, &output, key, iv,
+            flags);
+        if (!(flags.s) && !(flags.d) && !(flags.k)) {
+            tmp = malloc(output_size + MAGIC_VALUE_SIZE + SALT_SIZE);
+            if (!tmp) {
+                perror("ft_ssl: des-cbc malloc");
+                exit(EXIT_FAILURE);
+            }
+            ft_memcpy(tmp, "Salted__", MAGIC_VALUE_SIZE);
+            ft_memcpy(tmp + MAGIC_VALUE_SIZE, salt, SALT_SIZE);
+            ft_memcpy(tmp + MAGIC_VALUE_SIZE + SALT_SIZE, output, output_size);
+            output_size += (MAGIC_VALUE_SIZE + SALT_SIZE);
+            free(output);
+            output = tmp;
+        }
         free(file_data);
         if (flags.a && !(flags.d)) {
             str = base64_encode(output, output_size);
@@ -623,10 +705,89 @@ void des(int argc, char const* argv[]) {
     }
 }
 
-void des_cbc(int argc, char const* argv[]) {
-    des(argc, argv);
+void des_ecb(int argc, char const* argv[]) {
+    uint8_t key[KEY_SIZE];
+    t_des_flags flags;
+    uint8_t* file_data;
+    size_t file_size;
+    uint8_t* output;
+    size_t  output_size;
+    uint8_t* tmp;
+    char* str;
+    uint8_t salt[SALT_SIZE];
+
+
+    ft_memset(&flags, 0, sizeof(flags));
+    if (!parse_des_flags(argc, argv, &flags)) {
+        return;
+    }
+    if (flags.i) {
+        file_data = 0;
+        file_size = read_file(flags.i_str, &file_data);
+    }
+    else {
+        file_data = 0;
+        file_size = read_data(0, &file_data);
+    }
+    if (file_data) {
+        if (flags.a && flags.d) {
+            file_size = base64_decode((uint8_t const**)&file_data, file_size,
+                &tmp);
+            free(file_data);
+            file_data = tmp;
+        }
+    }
+    else {
+        return;
+    }
+    if (flags.k) {
+        key_as_argument(key, flags);
+    }
+    else if (flags.p) {
+        key_from_password(key, salt, flags, flags.p_str, &file_data,
+            &file_size);
+    }
+    else {
+        key_from_password(key, salt, flags,
+            getpass("Enter des-cbc encryption password:"), &file_data,
+            &file_size);
+    }
+    if (file_data) {
+        output_size = des_ecb_mode(file_data, file_size, &output, key, flags);
+        if (!(flags.s) && !(flags.d) && !(flags.k)) {
+            tmp = malloc(output_size + MAGIC_VALUE_SIZE + SALT_SIZE);
+            if (!tmp) {
+                perror("ft_ssl: des malloc");
+                exit(EXIT_FAILURE);
+            }
+            ft_memcpy(tmp, "Salted__", MAGIC_VALUE_SIZE);
+            ft_memcpy(tmp + MAGIC_VALUE_SIZE, salt, SALT_SIZE);
+            ft_memcpy(tmp + MAGIC_VALUE_SIZE + SALT_SIZE, output, output_size);
+            output_size += (MAGIC_VALUE_SIZE + SALT_SIZE);
+            free(output);
+            output = tmp;
+        }
+        free(file_data);
+        if (flags.a && !(flags.d)) {
+            str = base64_encode(output, output_size);
+            if (flags.o) {
+                write_file(flags.o_str, (uint8_t*)str, ft_strlen(str));
+            }
+            else {
+                printf("%s", str);
+            }
+            free(str);
+        }
+        else if (flags.o) {
+            write_file(flags.o_str, output, output_size);
+        }
+        else {
+            write_data(STDOUT_FILENO, output, output_size);
+        }
+        free(output);
+    }
 }
 
-void des_ecb(int argc, char const* argv[]) {
-    des(argc, argv);
+void des(int argc, char const* argv[]) {
+    des_ecb(argc, argv);
 }

@@ -6,7 +6,7 @@
 /*   By: tlecas <tlecas@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2021/11/25 17:08:34 by tlecas            #+#    #+#             */
-/*   Updated: 2023/07/30 00:03:40 by tlecas           ###   ########.fr       */
+/*   Updated: 2023/07/31 18:41:17 by tlecas           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,8 +35,8 @@ void write_data(int fd, uint8_t const* data, size_t data_size) {
 void write_file(char const* file_name, uint8_t const* data, size_t data_size) {
     int fd;
 
-    fd = open(file_name, O_WRONLY | O_CREAT, S_IRUSR | S_IWUSR | S_IRGRP |
-        S_IROTH);
+    fd = open(file_name, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR |
+        S_IRGRP | S_IROTH);
     if (fd == -1) {
         fprintf(stderr, "ft_ssl: %s: ", file_name);
         perror(NULL);
